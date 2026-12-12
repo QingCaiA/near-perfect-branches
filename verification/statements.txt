@@ -1,0 +1,132 @@
+$ lake env lean Statements.lean
+def Near.Prime : Nat → Prop :=
+fun p => 2 ≤ p ∧ ∀ (x y : Nat), p ∣ x * y → p ∣ x ∨ p ∣ y
+def Near.IsSigma : Nat → Nat → Prop :=
+fun n s => ∃ ds, ds.Nodup ∧ (∀ (d : Nat), d ∈ ds ↔ d ∣ n) ∧ ds.sum = s
+def Near.Witness : Nat → Nat → Prop :=
+fun n d => 0 < d ∧ d < n ∧ d ∣ n ∧ Near.IsSigma n (2 * n + d)
+def Near.OmegaLE : Nat → Nat → Prop :=
+fun n k => ∃ ps, ps.length ≤ k ∧ ∀ (p : Nat), Near.Prime p → p ∣ n → p ∈ ps
+def Near.OmegaEq : Nat → Nat → Prop :=
+fun n k => Near.OmegaLE n k ∧ ∀ (j : Nat), Near.OmegaLE n j → k ≤ j
+def Near.RenChen : Nat → Prop :=
+fun k => ∃ N, ∀ (n d : Nat), Near.Witness n d → Near.OmegaEq n k → n ≤ N
+def Near.geom : Nat → Nat → Nat :=
+fun p e => e.fold (fun i x s => s + p ^ (i + 1)) 1
+def Near.size : Nat → Nat → Nat :=
+fun k x => x ^ k * (2 * x + 1)
+def Near.prec : Nat → Nat → Nat :=
+fun k x => (k + 1) * Near.size k x + k + 2
+def Near.step : Nat → Nat → Nat :=
+fun k x => 2 * Near.prec k x + x + 32
+def Near.iter : Nat → Nat → Nat → Nat :=
+fun k x j => j.fold (fun x x_1 y => Near.step k y) x
+def Near.cap : Nat → Nat → Nat :=
+fun k B => Near.iter k (B + 2) (2 * k + 1) ^ k
+def Branches.Pair : Nat → Nat → Nat → Prop :=
+fun R x y => Near.Prime x ∧ Near.Prime y ∧ x + 1 = 4 * R ∧ x + 2 = 3 * y
+def Branches.Interval : Nat → Nat → Nat → Nat → Prop :=
+fun A B x y => A * ((x + 1) * (y + 1)) ≤ B * (x * y) ∧ B * ((x - 1) * (y - 1)) < A * (x * y)
+def Branches.Short : Nat → Nat → Prop :=
+fun n d => Near.Witness n d ∧ Near.OmegaEq n 3 ∧ ∃ a m, n = 2 ^ a * m ∧ ¬2 ∣ m ∧ n / d ≤ 2 ^ a
+def Branches.ShortFinite : Prop :=
+∃ N, ∀ (n d : Nat), Branches.Short n d → n ≤ N
+def Branches.PairFinite : Prop :=
+∃ E, ∀ (r x y : Nat), Near.Prime x → Near.Prime y → x + 1 = 2 ^ r → 3 * y = 2 ^ r + 1 → r ≤ E
+def Branches.LongFinite : Prop :=
+∃ N, ∀ (n d a m : Nat), Near.Witness n d → Near.OmegaEq n 3 → n = 2 ^ a * m → ¬2 ∣ m → 2 ^ a < n / d → n ≤ N
+Branches.cover {n m a k : Nat} (e : n = 2 ^ a * m) (h : Near.OmegaLE m k) : Near.OmegaLE n (k + 1)
+'Branches.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.necessity {n d a m : Nat} (w : Near.Witness n d) (k : Near.OmegaEq n 3) (e : n = 2 ^ a * m) (o : ¬2 ∣ m)
+  (lo : 2048 ≤ n / d) (hi : n / d ≤ 2 ^ a) :
+  (∃ j, n / d = 2 ^ j) ∧
+    2 ^ a = 8 * (2 * (n / d)) ^ 2 ∧
+      ∃ x y, Branches.Pair (2 * (n / d)) x y ∧ m = x * y ∧ d = 16 * (2 * (n / d)) * (x * y)
+'Branches.necessity' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.construction {R x y h : Nat} (hr : 4096 ≤ R) (er : R = 2 ^ h) (p : Branches.Pair R x y) :
+  have n := 8 * R ^ 2 * (x * y);
+  have d := 16 * R * (x * y);
+  Near.Witness n d ∧ Near.OmegaEq n 3 ∧ 2 * (n / d) = R ∧ ∃ a m, n = 2 ^ a * m ∧ ¬2 ∣ m ∧ n / d ≤ 2 ^ a
+'Branches.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.smallGcd {h s A m : Nat} (hR : 8 ≤ 2 ^ h) (hA : A + 1 = 2 ^ h * 2 ^ s) (hd : A ∣ m * (2 ^ h + 1))
+  (low : ∀ (z : Nat), 1 < z → z ∣ m → 2 ^ h ≤ 2 * z ∧ A < (2 ^ s + 1) * z) :
+  A.gcd (2 ^ h + 1) = 1 ∨ A.gcd (2 ^ h + 1) = 3
+'Branches.smallGcd' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.powerOnly {x b y : Nat} (px : Near.Prime x) (hy : 0 < y) (hd : y ∣ x ^ b) : ∃ i, y = x ^ i
+'Branches.powerOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.support {p q b c B : Nat} (pp : Near.Prime p) (pq : Near.Prime q) (hb : 0 < B) (d : B ∣ p ^ b * q ^ c) :
+  ∃ i j, B = p ^ i * q ^ j
+'Branches.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.oneBase {g x i A N : Nat} (hg : g = 1 ∨ g = 3) (pp : Near.Prime x) (ho : ¬2 ∣ x) (hx : 32 ≤ x)
+  (hA : 64 ≤ A + 1) (hn : A + 1 = 2 ^ N) (eq : A = g * x ^ i) : A = x
+'Branches.oneBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.gcd_control {n d a m k : Nat} (w : Near.Witness n d) (ok : Near.OmegaEq n k) (hk : 3 ≤ k) (en : n = 2 ^ a * m)
+  (o : ¬2 ∣ m) (lo : 4 ≤ n / d) (hi : n / d ≤ 2 ^ a) :
+  have A := 2 * 2 ^ a - 1;
+  (A.gcd (2 * (n / d) + 1) = 1 ∨ A.gcd (2 * (n / d) + 1) = 3) ∧ A ∣ 3 * m
+'Branches.gcd_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.even_mersenne {n d a m k : Nat} (w : Near.Witness n d) (ok : Near.OmegaEq n k) (hk : 3 ≤ k)
+  (en : n = 2 ^ a * m) (o : ¬2 ∣ m) (lo : 32 ≤ n / d) (hi : n / d ≤ 2 ^ a) (quad : 2 ^ a < 2 * (n / d) ^ 2) :
+  have A := 2 * 2 ^ a - 1;
+  Near.Prime A ∧ A ^ 2 ∣ m ∧ ∃ e u, 2 ≤ e ∧ 2 ∣ e ∧ m = A ^ e * u ∧ ¬A ∣ u
+'Branches.even_mersenne' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.squarefree_bound {n d a m k : Nat} (w : Near.Witness n d) (ok : Near.OmegaEq n k) (hk : 3 ≤ k)
+  (en : n = 2 ^ a * m) (o : ¬2 ∣ m) (hi : n / d ≤ 2 ^ a) (quad : 2 ^ a < 2 * (n / d) ^ 2)
+  (sf : ∀ (p : Nat), Near.Prime p → ¬p ^ 2 ∣ m) : n ≤ Near.cap k 31
+'Branches.squarefree_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.pair_arithmetic {h s A x y b c : Nat} (hr : 4096 ≤ 2 ^ h) (ea : A + 1 = 2 ^ h * 2 ^ s) (px : Near.Prime x)
+  (py : Near.Prime y) (ox : ¬2 ∣ x) (oy : ¬2 ∣ y) (nx : x ≠ 2 ^ h + 1) (ny : y ≠ 2 ^ h + 1) (hb : 0 < b) (hc : 0 < c)
+  (eq : A * (Near.geom x b * Near.geom y c) = 2 ^ s * (2 ^ h + 1) * (x ^ b * y ^ c)) :
+  2 ^ s = 16 * 2 ^ h ∧ b = 1 ∧ c = 1 ∧ (Branches.Pair (2 ^ h) x y ∨ Branches.Pair (2 ^ h) y x)
+'Branches.pair_arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.bounds {A B x y b c : Nat} (ha : 0 < A) (hx : 2 ≤ x) (hy : 2 ≤ y) (hb : 0 < b) (hc : 0 < c)
+  (eq : A * (Near.geom x b * Near.geom y c) = B * (x ^ b * y ^ c)) :
+  Branches.Interval A B x y ∧ (A * ((x + 1) * (y + 1)) = B * (x * y) → b = 1 ∧ c = 1)
+'Branches.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.Interval.flip {A B x y : Nat} (h : Branches.Interval A B x y) : Branches.Interval A B y x
+'Branches.Interval.flip' does not depend on any axioms
+Branches.noSingle {A R T y : Nat} (hr : 4096 ≤ R) (ht : 1 ≤ T) (ea : A + 1 = R * T) (oy : ¬2 ∣ y) (er : 2 ∣ R)
+  (ne : y ≠ R + 1) (it : Branches.Interval A (T * (R + 1)) A y) : False
+'Branches.noSingle' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.forcePair {R T x y b c h s : Nat} (hr : 4096 ≤ R) (er : R = 2 ^ h) (et : T = 2 ^ s) (hy : R ≤ 2 * y)
+  (ex : x + 2 = 3 * y) (eq : 3 * x * y + 1 = R * T)
+  (v :
+    Branches.Interval (3 * x * y) (T * (R + 1)) x y ∧
+      (3 * x * y * ((x + 1) * (y + 1)) = T * (R + 1) * (x * y) → b = 1 ∧ c = 1)) :
+  x + 1 = 4 * R ∧ T = 16 * R ∧ b = 1 ∧ c = 1
+'Branches.forcePair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.rigid {g R T x y h s A i j : Nat} (hr : 4096 ≤ R) (er : R = 2 ^ h) (et : T = 2 ^ s) (hx : R ≤ 2 * x)
+  (hy : R ≤ 2 * y) (hg : g = 1 ∨ g = 3) (px : Near.Prime x) (py : Near.Prime y) (ox : ¬2 ∣ x) (oy : ¬2 ∣ y)
+  (eq : A + 1 = R * T) (f : A = g * (x ^ i * y ^ j)) (d : T ∣ 4 * (x + 1) * (y + 1)) :
+  A = x ∨ A = y ∨ A = 3 * x * y ∧ (x + 2 = 3 * y ∨ y + 2 = 3 * x)
+'Branches.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.cancelOdd {k x y : Nat} (hx : ¬2 ∣ x) (h : 2 ^ k ∣ x * y) : 2 ^ k ∣ y
+'Branches.cancelOdd' depends on axioms: [propext, Quot.sound]
+Branches.powCompare {i j : Nat} (h : 2 ^ i ≤ 2 ^ j) : i ≤ j
+'Branches.powCompare' depends on axioms: [propext, Quot.sound]
+Branches.powDvd {i j : Nat} (h : 2 ^ i ≤ 2 ^ j) : 2 ^ i ∣ 2 ^ j
+'Branches.powDvd' depends on axioms: [propext, Quot.sound]
+Branches.parity {p : Nat} (hp : ¬2 ∣ p) (e : Nat) : Near.geom p e % 2 = (e + 1) % 2
+'Branches.parity' depends on axioms: [propext, Quot.sound]
+Branches.splitEven {p e : Nat} (hp : ¬2 ∣ p) (h : 2 ∣ Near.geom p e) :
+  ∃ j, Near.geom p e = (p + 1) * Near.geom (p ^ 2) j
+'Branches.splitEven' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.twoPart_control {p q b c A R s : Nat} (pp : Near.Prime p) (pq : Near.Prime q) (hp : ¬2 ∣ p) (hq : ¬2 ∣ q)
+  (hpR : R ≤ 2 * p) (hqR : R ≤ 2 * q) (hR : 4096 ≤ R) (hA : ¬2 ∣ A)
+  (eq : A * (Near.geom p b * Near.geom q c) = 2 ^ s * (R + 1) * (p ^ b * q ^ c)) : 2 ^ s ∣ 4 * (p + 1) * (q + 1)
+'Branches.twoPart_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.classification {n d R : Nat} (hr : 4096 ≤ R) :
+  Branches.Short n d ∧ 2 * (n / d) = R ↔
+    ∃ h x y, R = 2 ^ h ∧ Branches.Pair R x y ∧ n = 8 * R ^ 2 * (x * y) ∧ d = 16 * R * (x * y)
+'Branches.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.unique_large {n d n' d' : Nat} (w : Branches.Short n d) (v : Branches.Short n' d') (lo : 2048 ≤ n / d)
+  (eq : n / d = n' / d') : n = n' ∧ d = d'
+'Branches.unique_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.square_bound {n d p : Nat} (w : Branches.Short n d) (hp : Near.Prime p) (ne : p ≠ 2) (sq : p ^ 2 ∣ n) :
+  n ≤ Near.cap 3 2047
+'Branches.square_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.short_iff : Branches.ShortFinite ↔ Branches.PairFinite
+'Branches.short_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Branches.renChen_three : Near.RenChen 3 ↔ Branches.PairFinite ∧ Branches.LongFinite
+'Branches.renChen_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit 0

@@ -1,0 +1,11 @@
+name = "nearPerfectBranches"
+version = "1.0.0"
+defaultTargets = ["Branches"]
+
+[[require]]
+name = "nearPerfectLimits"
+git = "https://github.com/QingCaiA/near-perfect-limits.git"
+rev = "88b71da28ca7eb99d13d92c3c7d012da26cdc6fd"
+
+[[lean_lib]]
+name = "Branches"
